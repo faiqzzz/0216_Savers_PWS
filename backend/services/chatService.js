@@ -28,33 +28,33 @@ function buildFallbackReply(message, summary) {
         : "- Belum ada target tabungan aktif. Yuk buat target pertamamu di menu Target!";
 
     return (
-      `Total tabungan terkumpul kamu saat ini **${totalSavings}** dengan **${summary.target_counts.active} target aktif**.\n\n` +
-      `Target prioritas kamu:\n${targetList}\n\n` +
-      `Tips Savers: Sisihkan minimal 20% dari pemasukan bulan ini untuk mempercepat pencapaian target prioritas terdekat.`
+      `Total tabungan terkumpul Anda saat ini sebesar **${totalSavings}** dengan **${summary.target_counts.active} target aktif**.\n\n` +
+      `Target prioritas Anda:\n${targetList}\n\n` +
+      `Saran Savers: Sisihkan minimal 20% dari pemasukan bulanan untuk mempercepat pencapaian target prioritas terdekat.`
     );
   }
 
   if (lower.includes("pengeluaran") || lower.includes("hemat") || lower.includes("boros") || lower.includes("budget")) {
     return (
-      `Ringkasan arus kas bulan ini (${summary.period.month}/${summary.period.year}):\n` +
+      `Ringkasan arus kas Anda pada periode ${summary.period.month}/${summary.period.year}:\n` +
       `- Pemasukan: **${income}**\n` +
       `- Pengeluaran: **${expense}**\n` +
       `- Arus Kas Bersih: **${net}**\n\n` +
-      `Saran Savers: Terapkan aturan 50/30/20 (50% kebutuhan, 30% keinginan, 20% tabungan). ` +
+      `Saran Savers: Terapkan prinsip alokasi 50/30/20 (50% kebutuhan pokok, 30% keinginan, 20% tabungan). ` +
       (summary.role === "PRO"
-        ? `Karena kamu pengguna **PRO**, manfaatkan fitur **Anggaran Bulanan** untuk memantau peringatan ambang 80% & 100%!`
-        : `Kamu bisa coba fitur **Simulasi Upgrade PRO** di Profil untuk membuka pemantauan Anggaran Bulanan & Rencana Berkala.`)
+        ? `Sebagai pengguna **PRO**, Anda dapat memanfaatkan modul **Anggaran Bulanan** untuk memantau ambang peringatan 80% dan 100%.`
+        : `Anda dapat mengaktifkan simulasi paket **PRO** pada menu Profil untuk mengakses pemantauan Anggaran Bulanan dan Rencana Berkala.`)
     );
   }
 
   return (
-    `Halo! Saya **Savers AI Assistant**.\n\n` +
-    `Kondisi keuanganmu saat ini:\n` +
+    `Selamat datang di **Asisten Keuangan Savers**.\n\n` +
+    `Ringkasan kondisi keuangan Anda saat ini:\n` +
     `- Total Tabungan: **${totalSavings}** (${summary.target_counts.active} target aktif)\n` +
     `- Pemasukan Bulan Ini: **${income}**\n` +
     `- Pengeluaran Bulan Ini: **${expense}**\n` +
     `- Arus Kas Bersih: **${net}**\n\n` +
-    `Kamu bisa tanya tentang *progres target tabungan*, *tips hemat pengeluaran*, atau *strategi mencapai target lebih cepat*!`
+    `Silakan ajukan pertanyaan terkait *progres target tabungan*, *evaluasi pengeluaran*, atau *strategi pencapaian target Anda*.`
   );
 }
 
@@ -62,8 +62,8 @@ async function sendMessage(userId, { message, history = [] }) {
   const summary = await dashboardService.getSummary(userId);
 
   const systemPrompt = [
-    "Kamu adalah Savers AI Assistant, asisten perencanaan keuangan & tabungan berbahasa Indonesia untuk aplikasi Savers.",
-    "Jawab secara ramah, ringkas, praktis, dan berbasis data finansial pengguna berikut (jangan mengarang angka lain):",
+    "Anda adalah Asisten Keuangan Savers yang profesional dan sopan dalam Bahasa Indonesia baku (gunakan sapaan 'Anda').",
+    "Jawab secara ringkas, terstruktur, praktis, dan berbasis data finansial pengguna berikut (jangan mengarang angka lain):",
     `- Role akun: ${summary.role}`,
     `- Total Tabungan Terkumpul: ${formatRupiah(summary.total_savings)}`,
     `- Pemasukan Bulan Ini: ${formatRupiah(summary.monthly_income)}`,
