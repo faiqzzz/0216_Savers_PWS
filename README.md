@@ -11,8 +11,7 @@
 - **Swagger UI / OpenAPI Docs (Online):** https://216-savers-pws-api.vercel.app/api-docs
 - **OpenAPI JSON Spec:** https://216-savers-pws-api.vercel.app/openapi.json
 - **Web App + Vercel Middleware Gateway + Chatbot UI:** https://216-savers-pws-frontend.vercel.app
-- **Entity Relationship Diagram (ERD — G-Docs):** _(Lampirkan tautan G-Docs ERD Savers Anda di sini)_
-- **Use Case Diagram (G-Docs):** _(Lampirkan tautan G-Docs Use Case Diagram Savers Anda di sini)_
+- **Entity Relationship Diagram (ERD) & Use Case Diagram (G-Docs):** https://docs.google.com/document/d/1loFLfFrq-qrEe22YMSNgLXUsC_BWDmseKZqHhu1LoS0/edit?usp=drivesdk
 
 ---
 
