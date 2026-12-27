@@ -1,0 +1,336 @@
+{
+  "info": {
+    "name": "Savers Web Service API (UCP 2 — PWS)",
+    "description": "Koleksi Postman lengkap untuk verifikasi CPMK 3, CPMK 4 (Auth, JWT, Refresh Rotation, RBAC, Rate Limit, Gateway), CPMK 5, dan Bonus Chatbot OpenRouter.ai.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api" },
+    { "key": "gatewayUrl", "value": "http://localhost:3000/api/gateway" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "targetId", "value": "d1111111-1111-4111-8111-111111110001" },
+    { "key": "categorySavingId", "value": "c0000000-0000-4000-8000-000000000001" },
+    { "key": "categoryExpenseId", "value": "c0000000-0000-4000-8000-000000000002" }
+  ],
+  "item": [
+    {
+      "name": "0. Health & Gateway",
+      "item": [
+        {
+          "name": "GET Backend Health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "GET Health via Vercel Middleware Gateway",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/health"
+          }
+        },
+        {
+          "name": "GET Protected via Gateway without Token (Expect 401)",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/dashboard"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Authentication & Token Lifecycle",
+      "item": [
+        {
+          "name": "POST Register New User (STANDARD)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mahasiswa Uji\",\n  \"email\": \"uji@savers.app\",\n  \"password\": \"Savers123!\",\n  \"confirm_password\": \"Savers123!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "POST Login STANDARD (Auto-save Tokens)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.access_token) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.access_token);",
+                  "  pm.collectionVariables.set('refreshToken', res.data.refresh_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"standard@savers.app\",\n  \"password\": \"Savers123!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "POST Login PRO (Auto-save Tokens)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.access_token) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.access_token);",
+                  "  pm.collectionVariables.set('refreshToken', res.data.refresh_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"pro@savers.app\",\n  \"password\": \"Savers123!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "POST Refresh Token (Rotation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.access_token) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.access_token);",
+                  "  pm.collectionVariables.set('refreshToken', res.data.refresh_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refreshToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/refresh"
+          }
+        },
+        {
+          "name": "POST Switch Plan Demo (STANDARD <-> PRO)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"PRO\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/switch-plan"
+          }
+        },
+        {
+          "name": "POST Logout (Revoke Refresh Token)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refreshToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Dashboard & Profile",
+      "item": [
+        {
+          "name": "GET Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/dashboard"
+          }
+        },
+        {
+          "name": "GET Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/profile"
+          }
+        },
+        {
+          "name": "PATCH Profile (Name & Preferences JSONB)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ridho Faiq Ahmad\",\n  \"preferences\": { \"currency\": \"IDR\", \"theme\": \"dark\" }\n}"
+            },
+            "url": "{{baseUrl}}/profile"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Categories, Targets & Transactions (CRUDS)",
+      "item": [
+        {
+          "name": "GET Categories",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/categories"
+          }
+        },
+        {
+          "name": "POST Create Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hobi Musik\",\n  \"type\": \"EXPENSE\",\n  \"icon\": \"music_note\",\n  \"color_hex\": \"#1D4ED8\",\n  \"metadata\": { \"batas\": 300000 }\n}"
+            },
+            "url": "{{baseUrl}}/categories"
+          }
+        },
+        {
+          "name": "GET Saving Targets",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/targets"
+          }
+        },
+        {
+          "name": "POST Create Saving Target",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": \"{{categorySavingId}}\",\n  \"title\": \"Tabungan Sertifikasi Cloud\",\n  \"target_amount\": 3500000,\n  \"deadline\": \"2027-10-31\",\n  \"custom_fields\": { \"prioritas\": \"Tinggi\" }\n}"
+            },
+            "url": "{{baseUrl}}/targets"
+          }
+        },
+        {
+          "name": "POST Create DEPOSIT Transaction (Atomic Reconciliation)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"DEPOSIT\",\n  \"category_id\": \"{{categorySavingId}}\",\n  \"target_id\": \"{{targetId}}\",\n  \"amount\": 250000,\n  \"note\": \"Setoran rutin minggu ini\",\n  \"extra_attributes\": { \"metode\": \"QRIS\" }\n}"
+            },
+            "url": "{{baseUrl}}/transactions"
+          }
+        },
+        {
+          "name": "GET Transactions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/transactions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. PRO Features (RBAC Protected)",
+      "item": [
+        {
+          "name": "GET Monthly Budgets (PRO Only — 403 for STANDARD)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/budgets"
+          }
+        },
+        {
+          "name": "GET Recurring Plans (PRO Only — 403 for STANDARD)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/recurring-plans"
+          }
+        },
+        {
+          "name": "GET Historical Report Summary (CSV/JSON)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/reports/summary?from=2026-01-01&to=2026-12-27&format=csv"
+          }
+        },
+        {
+          "name": "GET Historical Report Summary (PDF — PRO Only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/reports/summary?from=2026-01-01&to=2026-12-27&format=pdf"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Bonus AI Chatbot (OpenRouter.ai)",
+      "item": [
+        {
+          "name": "POST Chat with Savers AI Assistant",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Bagaimana progres target tabungan saya dan tips menabung bulan ini?\",\n  \"history\": []\n}"
+            },
+            "url": "{{baseUrl}}/chat"
+          }
+        }
+      ]
+    }
+  ]
+}
