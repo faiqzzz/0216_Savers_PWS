@@ -1,92 +1,92 @@
-# Savers Web Service — Proyek Akhir UCP 2 (Pengembangan Web Service)
+# Savers Web Service — Proyek Akhir Pengembangan Web Service (PWS)
 
 **Pengembang:** Ridho Faiq Ahmad (0216)  
-**Tema:** Savers — Aplikasi Perencanaan Target Tabungan, Arus Kas, Anggaran Bulanan (PRO), Rencana Berkala (PRO), dan Asisten Keuangan AI (**OpenRouter.ai**).
+**Tema:** Savers — Perencanaan Target Tabungan, Arus Kas, Anggaran Bulanan (PRO), Rencana Setoran Berkala (PRO), dan Asisten Keuangan AI (**OpenRouter.ai**).
+
+---
+
+## Tautan Pengumpulan & Demo Online
+
+- **Backend REST API (Vercel):** https://216-savers-pws-api.vercel.app/api/health
+- **Swagger UI / OpenAPI Docs (Online):** https://216-savers-pws-api.vercel.app/api-docs
+- **OpenAPI JSON Spec:** https://216-savers-pws-api.vercel.app/openapi.json
+- **Web App + Vercel Middleware Gateway + Chatbot UI:** https://216-savers-pws-frontend.vercel.app
+- **Entity Relationship Diagram (ERD — G-Docs):** _(Lampirkan tautan G-Docs ERD Savers Anda di sini)_
+- **Use Case Diagram (G-Docs):** _(Lampirkan tautan G-Docs Use Case Diagram Savers Anda di sini)_
+
+---
+
+## Log Progress Mingguan
+
+| Minggu | Fokus Pekerjaan | Status | Bukti Utama |
+| :--- | :--- | :---: | :--- |
+| **Minggu 1** | Perancangan arsitektur proyek, skema 7 tabel PostgreSQL (Prisma), migrasi SQL, dan seed akun demo `STANDARD` & `PRO`. | Selesai | `backend/prisma/schema.prisma`, `migration.sql`, `seed.js` |
+| **Minggu 2** | Implementasi Layered Architecture (`routes → middlewares → controllers → services → repositories`), Auth `bcrypt` + JWT + Refresh Token Rotation, RBAC DB check, Rate Limiting, dan validasi Zod. | Selesai | `backend/middlewares/`, `backend/services/authService.js` |
+| **Minggu 3** | Implementasi 5 fitur CRUDS lengkap (Kategori, Target Tabungan, Transaksi + rekonsiliasi saldo atomik, Rencana Berkala PRO, Anggaran Bulanan PRO), laporan historis, upload file Multer, dan Chatbot OpenRouter.ai. | Selesai | `backend/services/`, `backend/controllers/`, `backend/routes/api.js` |
+| **Minggu 4** | Dokumentasi Swagger UI (`/api-docs` & `/openapi.json`), unit & integration test Jest + Supertest (30 test case), audit keamanan, antarmuka Web formal + Vercel Middleware Gateway, serta deployment ke Supabase & Vercel. | Selesai | `backend/docs/openapi.json`, `backend/tests/`, `frontend/`, Vercel Live |
 
 ---
 
 ## Arsitektur Sistem
 
-```
-Client (Browser / Postman / Android Savers)
+```text
+Client (Browser / Postman / Swagger UI / Android Savers)
         │
         ▼
 [Frontend + Vercel Middleware Gateway] (frontend/)
   - Validasi Header Authorization: Bearer <JWT>
   - Gateway Rate Limiting (429 + Retry-After)
-  - Reverse Proxy /api/gateway/* → Backend VPS
-  - Web UI Savers + Tampilan Chatbot AI (Bonus +5-7%)
-        │
-        ▼  (Jaringan Privat Tailscale / HTTPS)
-[Nginx Reverse Proxy + PM2] (VPS)
+  - Reverse Proxy /api/gateway/* → Backend API
+  - Web UI Savers Formal + Asisten Keuangan AI (Bonus +5–7%)
         │
         ▼
 [Savers RESTful API — Node.js + Express] (backend/)
+  - Swagger UI (/api-docs) & OpenAPI 3.0.3 (/openapi.json)
   - Routes → Middlewares → Controllers → Services → Repositories
   - Validasi Zod, Global Error Handler, Response Envelope Konsisten
   - Auth (bcrypt cost 12, JWT 15m, Refresh Token Rotation SHA-256 7d)
   - RBAC Real-Time DB Check (STANDARD vs PRO)
-  - Chatbot OpenRouter.ai (/api/chat)
+  - Integrasi OpenRouter.ai (/api/chat)
         │
         ▼
-[PostgreSQL 16 + Prisma ORM] (7 Tabel, 60 Kolom sesuai SRS Savers v0.4)
+[Supabase PostgreSQL 16 + Prisma ORM] (7 Tabel, 60 Kolom sesuai SRS Savers v0.4)
 ```
 
 ---
 
-## Pemetaan Rubrik UCP 2 (CPL05)
+## Panduan Penggunaan API & Akun Pengujian
 
-| CPMK | Kriteria | Implementasi di Proyek Ini |
-| :--- | :--- | :--- |
-| **CPMK 3 (40%)** | RESTful API & Endpoint | Seluruh endpoint CRUDS Savers (`/auth`, `/profile`, `/dashboard`, `/categories`, `/targets`, `/transactions`, `/recurring-plans`, `/budgets`, `/reports/summary`, `/chat`). |
-| | PostgreSQL & Prisma | 7 tabel (`users`, `refresh_tokens`, `categories`, `saving_targets`, `transactions`, `recurring_plans`, `monthly_budgets`) + migrasi SQL + `seed.js` + transaksi atomik (`SELECT ... FOR UPDATE`). |
-| | Layered Architecture | Pemisahan tegas `routes/` → `middlewares/` → `controllers/` → `services/` → `repositories/` + injeksi dependensi untuk unit testing. |
-| | Validasi, Error & Docs | Validasi **Zod**, `errorMiddleware.js`, response envelope (`{ success, message, data, errors }`), dan Postman Collection di `docs/Savers_API.postman_collection.json`. |
-| **CPMK 4 (30%)** | Authentication & Password | Register, Login, `bcrypt` (cost 12), JWT Access Token (15m), protected endpoints. |
-| | Authorization, RBAC & Token | Role `STANDARD` & `PRO` dengan verifikasi `users.role` langsung di PostgreSQL (`rbacMiddleware.js`), Refresh Token Rotation + deteksi *replay attack* (fail-closed), dan Logout revocation. |
-| | Gateway, Rate Limit & Proxy | `frontend/src/middleware.ts` (**Vercel Middleware Gateway**) + `frontend/src/app/api/gateway/[...path]/route.ts` + Express `rateLimitMiddleware.js` (`429` + `Retry-After`). |
-| **CPMK 5 (30%)** | Unit & Integration Testing | **Jest + Supertest** (`backend/tests/unit/` & `backend/tests/integration/`) dengan coverage report. |
-| | Private Network & Deploy | Konfigurasi **PM2** (`deploy/ecosystem.config.cjs`), **Nginx** (`deploy/nginx-savers.conf`), dan panduan **Tailscale + VPS + Vercel** (`deploy/DEPLOYMENT_GUIDE.md`). |
-| **Bonus (+5–7%)** | Chatbot & Tampilan Chatbot | Endpoint `POST /api/chat` terintegrasi **OpenRouter.ai** (kontekstual dari data tabungan user) + UI Chatbot interaktif di `frontend/src/components/ChatbotWidget.tsx`. |
+### Akun Demo Seed
+- **Pengguna STANDARD:** `standard@savers.app` / `Savers123!`
+- **Pengguna PRO:** `pro@savers.app` / `Savers123!`
 
----
+### Uji Melalui Swagger UI
+1. Buka `https://216-savers-pws-api.vercel.app/api-docs` (atau `http://localhost:4000/api-docs` saat lokal).
+2. Jalankan `POST /auth/login` untuk memperoleh `access_token`.
+3. Klik tombol **Authorize** di kanan atas Swagger UI, masukkan `access_token`, lalu uji seluruh endpoint terproteksi secara interaktif.
 
-## Cara Menjalankan di Lokal
-
-### 1. Backend (`backend/`)
+### Menjalankan Secara Lokal
 ```bash
+# 1. Backend
 cd backend
 cp .env.example .env
-# Edit .env dan isi DATABASE_URL PostgreSQL (Neon / lokal) & OPENROUTER_API_KEY (opsional)
 npm install
-npx prisma generate
 npx prisma migrate deploy
 npm run prisma:seed
 npm run dev
-```
 
-### 2. Menjalankan Pengujian Jest & Supertest
-```bash
+# 2. Pengujian Otomatis (Jest + Supertest + Swagger Sync)
 cd backend
 npm test
-npm run test:coverage
-```
 
-### 3. Frontend + Vercel Middleware Gateway + Chatbot UI (`frontend/`)
-```bash
+# 3. Frontend + Vercel Middleware Gateway + Chatbot UI
 cd frontend
 cp .env.example .env.local
 npm install
 npm run dev
 ```
-Buka `http://localhost:3000` lalu login menggunakan akun demo seed:
-- **STANDARD:** `standard@savers.app` / `Savers123!`
-- **PRO:** `pro@savers.app` / `Savers123!`
 
 ---
 
-## Poin Penting untuk Code Review Individual (Pertemuan 16)
-1. **Mengapa Layered Architecture?** Memisahkan tanggung jawab HTTP (`controllers`), aturan bisnis (`services`), dan akses database (`repositories`) sehingga mudah diuji terisolasi (mock repository di Jest) dan mudah dirawat.
-2. **Mengapa `rbacMiddleware` mengecek PostgreSQL langsung pada endpoint PRO?** Agar ketika pengguna melakukan downgrade `PRO → STANDARD` atau akun dinonaktifkan, akses langsung ditolak (`403`/`401`) tanpa menunggu `access_token` JWT 15 menit kedaluwarsa.
-3. **Mengapa Refresh Token disimpan sebagai hash SHA-256 (bukan bcrypt)?** Token 256-bit memiliki entropi tinggi sehingga SHA-256 sudah aman dan cepat dicocokkan langsung lewat indeks unik, sedangkan password manusia wajib memakai `bcrypt` (cost 12). Jika refresh token tercabut dipakai ulang (*replay attack*), sistem langsung mencabut semua sesi aktif user (*fail-closed*).
-4. **Bagaimana konsistensi saldo target dijaga?** Seluruh mutasi transaksi `DEPOSIT` (Create, 5 kondisi Update, Delete) berjalan dalam `prisma.$transaction` dengan penguncian baris `SELECT ... FOR UPDATE` terurut deterministik (`ORDER BY id ASC`) untuk mencegah *race condition* dan *deadlock*.
+## Konfigurasi Deployment Tambahan (VPS / Tailscale / PM2 / Nginx)
+Panduan lengkap deployment VPS + Tailscale + PM2 + Nginx tersedia di `deploy/DEPLOYMENT_GUIDE.md`, `deploy/ecosystem.config.cjs`, dan `deploy/nginx-savers.conf`. Koleksi Postman siap impor tersedia di `docs/Savers_API.postman_collection.json`.
