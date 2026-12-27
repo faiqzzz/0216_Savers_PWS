@@ -5,8 +5,8 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:4000/api" },
-    { "key": "gatewayUrl", "value": "http://localhost:3000/api/gateway" },
+    { "key": "baseUrl", "value": "https://216-savers-pws-api.vercel.app/api" },
+    { "key": "gatewayUrl", "value": "https://216-savers-pws-frontend.vercel.app/api/gateway" },
     { "key": "accessToken", "value": "" },
     { "key": "refreshToken", "value": "" },
     { "key": "targetId", "value": "d1111111-1111-4111-8111-111111110001" },
