@@ -12,14 +12,15 @@ interface ChatMessage {
 
 interface ChatbotWidgetProps {
   accessToken: string;
+  userName: string;
   userRole: string;
   inline?: boolean;
 }
 
 const QUICK_PROMPTS = [
-  "Bagaimana progres target tabungan saya?",
-  "Analisis pengeluaran & arus kas bulan ini",
-  "Kasih tips menabung rutin biar cepat tercapai",
+  "Tampilkan evaluasi progres target tabungan saya",
+  "Analisis keseimbangan pemasukan dan pengeluaran bulan ini",
+  "Berikan rekomendasi strategi menabung yang terukur",
 ];
 
 function renderFormattedText(text: string) {
@@ -27,7 +28,7 @@ function renderFormattedText(text: string) {
   return parts.map((part, idx) => {
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
-        <strong key={idx} className="font-semibold">
+        <strong key={idx} className="font-semibold text-slate-900">
           {part.slice(2, -2)}
         </strong>
       );
@@ -41,6 +42,7 @@ function renderFormattedText(text: string) {
 
 export default function ChatbotWidget({
   accessToken,
+  userName,
   userRole,
   inline = false,
 }: ChatbotWidgetProps) {
@@ -50,8 +52,7 @@ export default function ChatbotWidget({
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
-      content:
-        "Halo! Saya Savers AI Assistant (OpenRouter.ai). Tanyakan progres target tabungan, evaluasi pengeluaran bulan ini, atau strategi menabung kamu.",
+      content: `Selamat datang, ${userName}. Saya Asisten Keuangan Savers yang terintegrasi dengan OpenRouter.ai. Silakan ajukan pertanyaan mengenai progres target tabungan, evaluasi arus kas bulanan, atau strategi pengelolaan anggaran Anda.`,
       provider: "system",
     },
   ]);
@@ -94,7 +95,7 @@ export default function ChatbotWidget({
           ...prev,
           {
             role: "assistant",
-            content: json.message || "Gagal menghubungi Savers AI Assistant.",
+            content: json.message || "Permintaan ke Asisten Keuangan Savers tidak dapat diproses.",
             provider: "error",
           },
         ]);
@@ -114,7 +115,7 @@ export default function ChatbotWidget({
         ...prev,
         {
           role: "assistant",
-          content: "Koneksi ke Gateway/Backend gagal. Pastikan server Express sedang aktif.",
+          content: "Koneksi ke layanan Gateway atau Backend terputus. Silakan coba kembali.",
           provider: "error",
         },
       ]);
@@ -127,19 +128,19 @@ export default function ChatbotWidget({
     <div
       className={
         inline
-          ? "flex flex-col h-[580px] bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
-          : "fixed bottom-6 right-6 z-50 w-[380px] max-w-[calc(100vw-2rem)] h-[540px] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
+          ? "flex flex-col h-[600px] bg-white rounded-2xl border border-slate-200 overflow-hidden"
+          : "fixed bottom-6 right-6 z-50 w-[390px] max-w-[calc(100vw-2rem)] h-[550px] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden"
       }
     >
-      <div className="flex items-center justify-between px-4 py-3.5 bg-emerald-700 text-white">
+      <div className="flex items-center justify-between px-4 py-3.5 bg-emerald-800 text-white">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center">
-            <Bot className="w-5 h-5" />
+          <div className="w-8 h-8 rounded-lg bg-emerald-700 flex items-center justify-center">
+            <Bot className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold leading-tight">Savers AI Assistant</h3>
-            <p className="text-[11px] text-emerald-100">
-              OpenRouter.ai · Konteks {userRole}
+            <h3 className="text-sm font-semibold leading-tight">Asisten Keuangan Savers</h3>
+            <p className="text-[11px] text-emerald-200">
+              OpenRouter.ai · Peran {userRole}
             </p>
           </div>
         </div>
@@ -147,38 +148,38 @@ export default function ChatbotWidget({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="p-1.5 rounded-lg hover:bg-emerald-600 transition"
-            aria-label="Tutup chatbot"
+            className="p-1.5 rounded-lg hover:bg-emerald-700 transition cursor-pointer"
+            aria-label="Tutup jendela asisten AI"
           >
             <X className="w-4 h-4" />
           </button>
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/70">
+      <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-slate-50/70">
         {messages.map((msg, idx) => (
           <div
             key={idx}
             className={`flex gap-2.5 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
           >
             {msg.role === "assistant" && (
-              <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
                 <Sparkles className="w-3.5 h-3.5" />
               </div>
             )}
             <div
               className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-line leading-relaxed ${
                 msg.role === "user"
-                  ? "bg-emerald-600 text-white rounded-br-sm"
-                  : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm shadow-xs"
+                  ? "bg-emerald-700 text-white rounded-br-sm"
+                  : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm"
               }`}
             >
               {renderFormattedText(msg.content)}
               {msg.provider && msg.provider !== "system" && msg.provider !== "error" && (
-                <div className="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-400">
+                <div className="mt-2 pt-1.5 border-t border-slate-100 text-[10px] text-slate-400">
                   {msg.provider === "openrouter"
-                    ? `Powered by OpenRouter (${msg.model})`
-                    : "Mode Asisten Lokal (isi OPENROUTER_API_KEY untuk LLM cloud)"}
+                    ? `Sumber: OpenRouter (${msg.model})`
+                    : "Mode Asisten Lokal"}
                 </div>
               )}
             </div>
@@ -191,21 +192,21 @@ export default function ChatbotWidget({
         ))}
         {loading && (
           <div className="flex items-center gap-2 text-xs text-slate-500 pl-9">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-bounce" />
-            Savers AI sedang menganalisis data tabunganmu...
+            <span className="inline-block w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+            Asisten sedang menganalisis ringkasan keuangan Anda...
           </div>
         )}
         <div ref={bottomRef} />
       </div>
 
-      <div className="px-3 pt-2 pb-1 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto">
+      <div className="px-3.5 pt-2.5 pb-1.5 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto">
         {QUICK_PROMPTS.map((q) => (
           <button
             key={q}
             type="button"
             onClick={() => sendChat(q)}
             disabled={loading}
-            className="text-[11px] px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 hover:bg-emerald-100 whitespace-nowrap transition border border-emerald-200/70"
+            className="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 whitespace-nowrap transition border border-emerald-200/70 cursor-pointer"
           >
             {q}
           </button>
@@ -221,16 +222,17 @@ export default function ChatbotWidget({
       >
         <input
           type="text"
+          aria-label="Pertanyaan untuk Asisten Keuangan Savers"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Tanya soal tabungan atau anggaran..."
-          className="flex-1 text-sm px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          placeholder="Tulis pertanyaan finansial Anda..."
+          className="flex-1 text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="p-2.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 transition"
-          aria-label="Kirim pesan"
+          className="min-w-[42px] min-h-[42px] flex items-center justify-center rounded-xl bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-50 transition cursor-pointer"
+          aria-label="Kirim pertanyaan"
         >
           <Send className="w-4 h-4" />
         </button>
@@ -248,10 +250,10 @@ export default function ChatbotWidget({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-full bg-emerald-600 text-white shadow-lg hover:bg-emerald-700 transition font-medium text-sm"
+          className="fixed bottom-6 right-6 z-50 min-h-[44px] flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-700 text-white shadow-lg hover:bg-emerald-800 transition font-medium text-sm cursor-pointer"
         >
           <MessageSquare className="w-4 h-4" />
-          Tanya Savers AI
+          Asisten Keuangan AI
         </button>
       )}
     </>
