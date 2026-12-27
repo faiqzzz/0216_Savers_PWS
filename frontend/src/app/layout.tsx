@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Savers — Perencanaan Tabungan & Asisten Keuangan AI",
+  title: "Savers — Platform Perencanaan Tabungan & Asisten Keuangan AI",
   description:
-    "Web UI & Vercel Middleware Gateway untuk Savers RESTful Web Service (UCP 2 Pengembangan Web Service).",
+    "Aplikasi Web Resmi dan Vercel Middleware Gateway untuk Savers RESTful Web Service dengan integrasi PostgreSQL Supabase dan OpenRouter.ai.",
 };
 
 export default function RootLayout({
