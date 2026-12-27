@@ -16,14 +16,14 @@
 
 ---
 
-## Log Progress Mingguan
+## Log Progress Pengerjaan (Faktual)
 
-| Minggu | Fokus Pekerjaan | Status | Bukti Utama |
+| Tanggal / Tahap | Fokus Pekerjaan | Status | Bukti Utama |
 | :--- | :--- | :---: | :--- |
-| **Minggu 1** | Perancangan arsitektur proyek, skema 7 tabel PostgreSQL (Prisma), migrasi SQL, dan seed akun demo `STANDARD` & `PRO`. | Selesai | `backend/prisma/schema.prisma`, `migration.sql`, `seed.js` |
-| **Minggu 2** | Implementasi Layered Architecture (`routes → middlewares → controllers → services → repositories`), Auth `bcrypt` + JWT + Refresh Token Rotation, RBAC DB check, Rate Limiting, dan validasi Zod. | Selesai | `backend/middlewares/`, `backend/services/authService.js` |
-| **Minggu 3** | Implementasi 5 fitur CRUDS lengkap (Kategori, Target Tabungan, Transaksi + rekonsiliasi saldo atomik, Rencana Berkala PRO, Anggaran Bulanan PRO), laporan historis, upload file Multer, dan Chatbot OpenRouter.ai. | Selesai | `backend/services/`, `backend/controllers/`, `backend/routes/api.js` |
-| **Minggu 4** | Dokumentasi Swagger UI (`/api-docs` & `/openapi.json`), unit & integration test Jest + Supertest (30 test case), audit keamanan, antarmuka Web formal + Vercel Middleware Gateway, serta deployment ke Supabase & Vercel. | Selesai | `backend/docs/openapi.json`, `backend/tests/`, `frontend/`, Vercel Live |
+| **21 Nov – 05 Des 2026** | Perancangan SRS Savers (v0.1–v0.4), desain ERD 7 tabel (60 kolom), Use Case Diagram (UC-01–UC-13), dan aturan bisnis RBAC `STANDARD`/`PRO`. | Selesai | Dokumen SRS Savers v0.4 (ERD & Use Case) |
+| **27 Des 2026 (Tahap 1)** | Inisialisasi proyek backend, skema 7 tabel PostgreSQL (Prisma), migrasi SQL `0001_init_savers`, dan seed akun demo ke Supabase. | Selesai | `backend/prisma/schema.prisma`, `migration.sql`, `seed.js` |
+| **27 Des 2026 (Tahap 2)** | Implementasi Layered Architecture, Auth `bcrypt` + JWT + Refresh Rotation, RBAC DB check, 5 fitur CRUDS lengkap, rekonsiliasi saldo atomik, upload Multer, dan Chatbot OpenRouter.ai. | Selesai | `backend/middlewares/`, `backend/services/`, `backend/routes/api.js` |
+| **27–28 Des 2026 (Tahap 3)** | Pengujian Jest + Supertest (33 test case), audit keamanan, antarmuka Web formal + Vercel Middleware Gateway, Swagger UI (`/api-docs` & `/openapi.json`), serta deployment online ke Vercel & Supabase. | Selesai | `backend/docs/openapi.json`, `backend/tests/`, `frontend/`, Vercel Live |
 
 ---
 
