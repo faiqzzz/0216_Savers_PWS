@@ -1,0 +1,508 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Savers RESTful Web Service API",
+    "version": "1.0.0",
+    "description": "Dokumentasi OpenAPI resmi untuk proyek akhir Pengembangan Web Service (Savers). Mendukung autentikasi JWT Bearer Token, rotasi refresh token, RBAC (STANDARD & PRO), CRUDS 5 fitur utama, rekonsiliasi saldo atomik, laporan historis, serta Asisten Keuangan AI (OpenRouter.ai)."
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "Server Aktif (Lokal / Vercel / VPS)"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Masukkan access_token JWT dari endpoint POST /auth/login"
+      }
+    },
+    "schemas": {
+      "SuccessEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "message": { "type": "string", "example": "Operasi berhasil." },
+          "data": { "type": "object" }
+        }
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "code": { "type": "string", "example": "VALIDATION_ERROR" },
+          "message": { "type": "string", "example": "Validasi input gagal." }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["name", "email", "password", "confirm_password"],
+        "properties": {
+          "name": { "type": "string", "example": "Rido Hikmat" },
+          "email": { "type": "string", "format": "email", "example": "pengguna@savers.app" },
+          "password": { "type": "string", "minLength": 8, "example": "Savers123!" },
+          "confirm_password": { "type": "string", "example": "Savers123!" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "standard@savers.app" },
+          "password": { "type": "string", "example": "Savers123!" }
+        }
+      },
+      "RefreshTokenRequest": {
+        "type": "object",
+        "required": ["refresh_token"],
+        "properties": {
+          "refresh_token": { "type": "string", "example": "64-hex-character-refresh-token" }
+        }
+      },
+      "SwitchPlanRequest": {
+        "type": "object",
+        "required": ["role"],
+        "properties": {
+          "role": { "type": "string", "enum": ["STANDARD", "PRO"], "example": "PRO" }
+        }
+      },
+      "ProfileUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "example": "Rido Hikmat" },
+          "preferences": { "type": "object", "example": { "currency": "IDR", "theme": "light" } }
+        }
+      },
+      "CategoryRequest": {
+        "type": "object",
+        "required": ["name", "type"],
+        "properties": {
+          "name": { "type": "string", "example": "Buku & Referensi" },
+          "type": { "type": "string", "enum": ["INCOME", "EXPENSE", "SAVING"] },
+          "icon": { "type": "string", "nullable": true, "example": "menu_book" },
+          "color_hex": { "type": "string", "nullable": true, "example": "#047857" },
+          "metadata": { "type": "object", "example": { "catatan": "Akademik" } }
+        }
+      },
+      "TargetRequest": {
+        "type": "object",
+        "required": ["category_id", "title", "target_amount", "deadline"],
+        "properties": {
+          "category_id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string", "example": "Dana Darurat" },
+          "target_amount": { "type": "number", "example": 15000000 },
+          "deadline": { "type": "string", "format": "date", "example": "2027-12-31" },
+          "status": { "type": "string", "enum": ["ACTIVE", "PAUSED"] },
+          "custom_fields": { "type": "object", "example": { "prioritas": "Tinggi" } }
+        }
+      },
+      "TransactionRequest": {
+        "type": "object",
+        "required": ["type", "category_id", "amount"],
+        "properties": {
+          "type": { "type": "string", "enum": ["DEPOSIT", "INCOME", "EXPENSE"] },
+          "category_id": { "type": "string", "format": "uuid" },
+          "target_id": { "type": "string", "format": "uuid", "nullable": true },
+          "amount": { "type": "number", "example": 500000 },
+          "note": { "type": "string", "nullable": true, "example": "Setoran rutin" },
+          "transaction_date": { "type": "string", "format": "date-time" },
+          "extra_attributes": { "type": "object", "example": { "metode": "QRIS" } }
+        }
+      },
+      "RecurringPlanRequest": {
+        "type": "object",
+        "required": ["target_id", "title", "amount", "frequency", "next_run_date"],
+        "properties": {
+          "target_id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string", "example": "Setoran Bulanan Laptop" },
+          "amount": { "type": "number", "example": 500000 },
+          "frequency": { "type": "string", "enum": ["DAILY", "WEEKLY", "MONTHLY"] },
+          "next_run_date": { "type": "string", "format": "date", "example": "2027-01-28" },
+          "is_active": { "type": "boolean", "example": true },
+          "schedule_config": { "type": "object", "example": { "tgl": 28, "remind": true } }
+        }
+      },
+      "BudgetRequest": {
+        "type": "object",
+        "required": ["category_id", "period_month", "period_year", "limit_amount"],
+        "properties": {
+          "category_id": { "type": "string", "format": "uuid" },
+          "period_month": { "type": "integer", "minimum": 1, "maximum": 12, "example": 12 },
+          "period_year": { "type": "integer", "minimum": 2024, "example": 2026 },
+          "limit_amount": { "type": "number", "example": 1500000 },
+          "alert_rules": {
+            "type": "object",
+            "example": { "warning_percent": 80, "critical_percent": 100 }
+          }
+        }
+      },
+      "ChatRequest": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": { "type": "string", "example": "Tampilkan evaluasi progres target tabungan saya." },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": { "type": "string", "enum": ["user", "assistant"] },
+                "content": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Cek status kesehatan layanan backend",
+        "security": [],
+        "responses": { "200": { "description": "Service UP", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuccessEnvelope" } } } } }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Registrasi akun baru (role default STANDARD)",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterRequest" } } } },
+        "responses": {
+          "201": { "description": "Registrasi berhasil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuccessEnvelope" } } } },
+          "409": { "description": "Email sudah terdaftar", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } },
+          "422": { "description": "Validasi gagal", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Login dan terbitkan JWT access_token + refresh_token",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } } },
+        "responses": {
+          "200": { "description": "Login berhasil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuccessEnvelope" } } } },
+          "401": { "description": "Kredensial tidak valid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Rotasi refresh token dan penerbitan access_token baru",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshTokenRequest" } } } },
+        "responses": {
+          "200": { "description": "Token berhasil dirotasi" },
+          "401": { "description": "Token tidak valid atau terdeteksi replay attack" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Cabut refresh token aktif",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshTokenRequest" } } } },
+        "responses": { "200": { "description": "Logout berhasil" } }
+      }
+    },
+    "/auth/switch-plan": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Simulasi perubahan paket STANDARD <-> PRO (demo akademik)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SwitchPlanRequest" } } } },
+        "responses": { "200": { "description": "Role berhasil diubah & token dirotasi" }, "403": { "description": "Simulasi nonaktif" } }
+      }
+    },
+    "/profile": {
+      "get": {
+        "tags": ["Profile & Dashboard"],
+        "summary": "Ambil profil pengguna aktif",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Data profil" } }
+      },
+      "patch": {
+        "tags": ["Profile & Dashboard"],
+        "summary": "Perbarui nama dan preferensi JSONB (email read-only)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProfileUpdateRequest" } } } },
+        "responses": { "200": { "description": "Profil diperbarui" } }
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "tags": ["Profile & Dashboard"],
+        "summary": "Ringkasan finansial & analitik PRO (berbasis role)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Ringkasan dashboard" } }
+      }
+    },
+    "/categories": {
+      "get": {
+        "tags": ["Categories (CRUDS)"],
+        "summary": "Daftar & pencarian kategori bawaan serta pribadi",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["INCOME", "EXPENSE", "SAVING"] } }
+        ],
+        "responses": { "200": { "description": "Daftar kategori" } }
+      },
+      "post": {
+        "tags": ["Categories (CRUDS)"],
+        "summary": "Buat kategori pribadi baru",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CategoryRequest" } } } },
+        "responses": { "201": { "description": "Kategori dibuat" } }
+      }
+    },
+    "/categories/{id}": {
+      "get": {
+        "tags": ["Categories (CRUDS)"],
+        "summary": "Detail kategori berdasarkan UUID",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Detail kategori" }, "404": { "description": "Tidak ditemukan" } }
+      },
+      "put": {
+        "tags": ["Categories (CRUDS)"],
+        "summary": "Perbarui kategori pribadi",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CategoryRequest" } } } },
+        "responses": { "200": { "description": "Kategori diperbarui" }, "403": { "description": "Kategori bawaan read-only" } }
+      },
+      "delete": {
+        "tags": ["Categories (CRUDS)"],
+        "summary": "Hapus kategori pribadi (dilindungi ON DELETE RESTRICT)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Kategori dihapus" }, "409": { "description": "Masih direferensikan" } }
+      }
+    },
+    "/targets": {
+      "get": {
+        "tags": ["Saving Targets (CRUDS)"],
+        "summary": "Daftar & pencarian target tabungan pengguna",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["ACTIVE", "COMPLETED", "PAUSED"] } }
+        ],
+        "responses": { "200": { "description": "Daftar target" } }
+      },
+      "post": {
+        "tags": ["Saving Targets (CRUDS)"],
+        "summary": "Buat target tabungan (maks. 3 ACTIVE untuk STANDARD)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TargetRequest" } } } },
+        "responses": { "201": { "description": "Target dibuat" }, "403": { "description": "Batas 3 target ACTIVE tercapai" } }
+      }
+    },
+    "/targets/{id}": {
+      "get": {
+        "tags": ["Saving Targets (CRUDS)"],
+        "summary": "Detail target tabungan",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Detail target" } }
+      },
+      "put": {
+        "tags": ["Saving Targets (CRUDS)"],
+        "summary": "Perbarui detail atau status target tabungan",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TargetRequest" } } } },
+        "responses": { "200": { "description": "Target diperbarui" } }
+      },
+      "delete": {
+        "tags": ["Saving Targets (CRUDS)"],
+        "summary": "Hapus target tabungan (ditolak 409 bila memiliki DEPOSIT)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Target dihapus" }, "409": { "description": "Masih memiliki transaksi DEPOSIT" } }
+      }
+    },
+    "/transactions": {
+      "get": {
+        "tags": ["Transactions (CRUDS)"],
+        "summary": "Riwayat & pencarian transaksi pengguna",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["DEPOSIT", "INCOME", "EXPENSE"] } },
+          { "name": "from", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "to", "in": "query", "schema": { "type": "string", "format": "date" } }
+        ],
+        "responses": { "200": { "description": "Daftar transaksi" } }
+      },
+      "post": {
+        "tags": ["Transactions (CRUDS)"],
+        "summary": "Catat transaksi baru (rekonsiliasi saldo atomik untuk DEPOSIT)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TransactionRequest" } } } },
+        "responses": { "201": { "description": "Transaksi dicatat" } }
+      }
+    },
+    "/transactions/receipt": {
+      "post": {
+        "tags": ["Transactions (CRUDS)"],
+        "summary": "Unggah gambar bukti transaksi (JPG/PNG, maks. 2 MB via Multer)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": { "receipt": { "type": "string", "format": "binary" } }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Bukti transaksi diunggah" }, "400": { "description": "Tipe/ukuran file tidak valid" } }
+      }
+    },
+    "/transactions/{id}": {
+      "get": {
+        "tags": ["Transactions (CRUDS)"],
+        "summary": "Detail transaksi",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Detail transaksi" } }
+      },
+      "put": {
+        "tags": ["Transactions (CRUDS)"],
+        "summary": "Perbarui transaksi dengan rekonsiliasi saldo atomik 5 kondisi",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TransactionRequest" } } } },
+        "responses": { "200": { "description": "Transaksi diperbarui" } }
+      },
+      "delete": {
+        "tags": ["Transactions (CRUDS)"],
+        "summary": "Hapus transaksi dan rekonsiliasi saldo target",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Transaksi dihapus" } }
+      }
+    },
+    "/recurring-plans": {
+      "get": {
+        "tags": ["Recurring Plans (PRO)"],
+        "summary": "Daftar rencana setoran berkala (RBAC PRO)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Daftar rencana" }, "403": { "description": "Khusus peran PRO" } }
+      },
+      "post": {
+        "tags": ["Recurring Plans (PRO)"],
+        "summary": "Buat rencana setoran berkala (RBAC PRO)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RecurringPlanRequest" } } } },
+        "responses": { "201": { "description": "Rencana dibuat" }, "403": { "description": "Khusus peran PRO" } }
+      }
+    },
+    "/recurring-plans/{id}": {
+      "get": {
+        "tags": ["Recurring Plans (PRO)"],
+        "summary": "Detail rencana berkala (RBAC PRO)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Detail rencana" } }
+      },
+      "put": {
+        "tags": ["Recurring Plans (PRO)"],
+        "summary": "Perbarui rencana berkala (RBAC PRO)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RecurringPlanRequest" } } } },
+        "responses": { "200": { "description": "Rencana diperbarui" } }
+      },
+      "delete": {
+        "tags": ["Recurring Plans (PRO)"],
+        "summary": "Hapus rencana berkala (RBAC PRO)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Rencana dihapus" } }
+      }
+    },
+    "/recurring-plans/{id}/advance": {
+      "post": {
+        "tags": ["Recurring Plans (PRO)"],
+        "summary": "Majukan next_run_date ke periode berikutnya tanpa date drift",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Jadwal dimajukan" } }
+      }
+    },
+    "/budgets": {
+      "get": {
+        "tags": ["Monthly Budgets (PRO)"],
+        "summary": "Daftar anggaran bulanan beserta realisasi & status peringatan (RBAC PRO)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Daftar anggaran" }, "403": { "description": "Khusus peran PRO" } }
+      },
+      "post": {
+        "tags": ["Monthly Budgets (PRO)"],
+        "summary": "Buat anggaran bulanan per kategori EXPENSE (RBAC PRO)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BudgetRequest" } } } },
+        "responses": { "201": { "description": "Anggaran dibuat" }, "409": { "description": "Duplikat periode" } }
+      }
+    },
+    "/budgets/{id}": {
+      "get": {
+        "tags": ["Monthly Budgets (PRO)"],
+        "summary": "Detail anggaran bulanan (RBAC PRO)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Detail anggaran" } }
+      },
+      "put": {
+        "tags": ["Monthly Budgets (PRO)"],
+        "summary": "Perbarui batas nominal atau alert_rules anggaran (RBAC PRO)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BudgetRequest" } } } },
+        "responses": { "200": { "description": "Anggaran diperbarui" } }
+      },
+      "delete": {
+        "tags": ["Monthly Budgets (PRO)"],
+        "summary": "Hapus anggaran bulanan (RBAC PRO)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Anggaran dihapus" } }
+      }
+    },
+    "/reports/summary": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Snapshot laporan historis periode [from, to] (PDF khusus PRO)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "from", "in": "query", "required": true, "schema": { "type": "string", "format": "date", "example": "2026-01-01" } },
+          { "name": "to", "in": "query", "required": true, "schema": { "type": "string", "format": "date", "example": "2026-12-27" } },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["json", "csv", "pdf"], "default": "json" } }
+        ],
+        "responses": { "200": { "description": "Snapshot laporan historis" }, "403": { "description": "Format PDF khusus PRO" } }
+      }
+    },
+    "/chat": {
+      "post": {
+        "tags": ["AI Chatbot (OpenRouter.ai)"],
+        "summary": "Konsultasi dengan Asisten Keuangan Savers berbasis OpenRouter.ai",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChatRequest" } } } },
+        "responses": { "200": { "description": "Balasan Asisten Keuangan AI" } }
+      }
+    }
+  }
+}
