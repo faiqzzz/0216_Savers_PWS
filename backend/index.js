@@ -4,6 +4,7 @@ const helmet = require("helmet");
 const morgan = require("morgan");
 
 const env = require("./config/env");
+const swaggerDocs = require("./docs/swagger");
 const gatewaySecretMiddleware = require("./middlewares/gatewayMiddleware");
 const { apiRateLimiter } = require("./middlewares/rateLimitMiddleware");
 const { notFoundMiddleware, errorMiddleware } = require("./middlewares/errorMiddleware");
@@ -13,6 +14,9 @@ const app = express();
 
 // Hanya percaya header proxy dari loopback (Nginx lokal di VPS), cegah spoofing X-Forwarded-For
 app.set("trust proxy", "loopback");
+
+// Swagger UI (/api-docs) dan OpenAPI spec (/openapi.json) dapat diakses tanpa login & tanpa CSP block CDN
+app.use(swaggerDocs);
 
 app.use(helmet());
 app.use(
@@ -33,5 +37,12 @@ app.use("/api", gatewaySecretMiddleware, apiRateLimiter, apiRoutes);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
+
+if (require.main === module && !process.env.VERCEL) {
+  app.listen(env.port, () => {
+    console.log(`Savers REST API aktif di http://localhost:${env.port}/api/health`);
+    console.log(`Swagger UI tersedia di http://localhost:${env.port}/api-docs`);
+  });
+}
 
 module.exports = app;
