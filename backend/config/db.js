@@ -1,3 +1,4 @@
+const pg = require("pg");
 const { Sequelize } = require("sequelize");
 const env = require("./env");
 
@@ -12,6 +13,7 @@ const useSsl =
 
 const sequelize = new Sequelize(rawUrl, {
   dialect: "postgres",
+  dialectModule: pg,
   logging: false,
   dialectOptions: useSsl
     ? {
