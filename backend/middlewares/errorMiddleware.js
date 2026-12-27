@@ -36,8 +36,8 @@ function errorMiddleware(err, req, res, next) {
     );
   }
 
-  // Prisma known errors
-  if (err && err.code === "P2002") {
+  // Sequelize & PostgreSQL known errors
+  if (err && (err.name === "SequelizeUniqueConstraintError" || err.parent?.code === "23505")) {
     return sendError(
       res,
       "Data duplikat terdeteksi. Gunakan nilai unik yang belum terdaftar.",
@@ -46,17 +46,13 @@ function errorMiddleware(err, req, res, next) {
     );
   }
 
-  if (err && err.code === "P2003") {
+  if (err && (err.name === "SequelizeForeignKeyConstraintError" || err.parent?.code === "23503")) {
     return sendError(
       res,
       "Operasi ditolak karena data masih direferensikan oleh entitas lain (ON DELETE RESTRICT).",
       409,
       "CONFLICT_REFERENTIAL_INTEGRITY"
     );
-  }
-
-  if (err && err.code === "P2025") {
-    return sendError(res, "Data yang diminta tidak ditemukan.", 404, "NOT_FOUND");
   }
 
   if (env.nodeEnv !== "test") {

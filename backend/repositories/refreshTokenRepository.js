@@ -1,38 +1,39 @@
-const { prisma } = require("../config/prisma");
+const { Op } = require("sequelize");
+const { RefreshToken, User } = require("../models");
 
-function create(data, tx = prisma) {
-  return tx.refreshToken.create({ data });
+async function create(data, tx) {
+  const row = await RefreshToken.create(data, { transaction: tx });
+  return row.get({ plain: true });
 }
 
-function findByTokenHash(tokenHash, tx = prisma) {
-  return tx.refreshToken.findUnique({
+async function findByTokenHash(tokenHash, tx) {
+  const row = await RefreshToken.findOne({
     where: { tokenHash },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-          isActive: true,
-        },
+    include: [
+      {
+        model: User,
+        as: "user",
+        attributes: ["id", "name", "email", "role", "isActive"],
       },
-    },
+    ],
+    transaction: tx,
   });
+  return row ? row.get({ plain: true }) : null;
 }
 
-function revokeById(id, tx = prisma) {
-  return tx.refreshToken.update({
-    where: { id },
-    data: { revokedAt: new Date() },
-  });
+async function revokeById(id, tx) {
+  await RefreshToken.update(
+    { revokedAt: new Date() },
+    { where: { id }, transaction: tx }
+  );
 }
 
-function revokeAllActiveForUser(userId, tx = prisma) {
-  return tx.refreshToken.updateMany({
-    where: { userId, revokedAt: null },
-    data: { revokedAt: new Date() },
-  });
+async function revokeAllActiveForUser(userId, tx) {
+  const [count] = await RefreshToken.update(
+    { revokedAt: new Date() },
+    { where: { userId, revokedAt: { [Op.is]: null } }, transaction: tx }
+  );
+  return { count };
 }
 
 module.exports = {

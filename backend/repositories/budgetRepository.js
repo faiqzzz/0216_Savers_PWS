@@ -1,49 +1,62 @@
-const { prisma } = require("../config/prisma");
+const { Op } = require("sequelize");
+const { MonthlyBudget, Category } = require("../models");
 
 const includeCategory = {
-  category: { select: { id: true, name: true, type: true, icon: true, colorHex: true } },
+  model: Category,
+  as: "category",
+  attributes: ["id", "name", "type", "icon", "colorHex"],
 };
 
-function findAllByUser(userId, { q, month, year } = {}, tx = prisma) {
+async function findAllByUser(userId, { q, month, year } = {}, tx) {
   const where = { userId };
   if (month) where.periodMonth = Number(month);
   if (year) where.periodYear = Number(year);
-  if (q) where.category = { name: { contains: q, mode: "insensitive" } };
 
-  return tx.monthlyBudget.findMany({
+  const categoryInclude = q
+    ? { ...includeCategory, where: { name: { [Op.iLike]: `%${q}%` } } }
+    : includeCategory;
+
+  const rows = await MonthlyBudget.findAll({
     where,
-    include: includeCategory,
-    orderBy: [{ periodYear: "desc" }, { periodMonth: "desc" }, { createdAt: "desc" }],
+    include: [categoryInclude],
+    order: [
+      ["periodYear", "DESC"],
+      ["periodMonth", "DESC"],
+      ["createdAt", "DESC"],
+    ],
+    transaction: tx,
   });
+  return rows.map((r) => r.get({ plain: true }));
 }
 
-function findById(id, tx = prisma) {
-  return tx.monthlyBudget.findUnique({ where: { id }, include: includeCategory });
-}
-
-function findUniquePeriod(userId, categoryId, periodMonth, periodYear, tx = prisma) {
-  return tx.monthlyBudget.findUnique({
-    where: {
-      userId_categoryId_periodMonth_periodYear: {
-        userId,
-        categoryId,
-        periodMonth,
-        periodYear,
-      },
-    },
+async function findById(id, tx) {
+  const row = await MonthlyBudget.findByPk(id, {
+    include: [includeCategory],
+    transaction: tx,
   });
+  return row ? row.get({ plain: true }) : null;
 }
 
-function create(data, tx = prisma) {
-  return tx.monthlyBudget.create({ data, include: includeCategory });
+async function findUniquePeriod(userId, categoryId, periodMonth, periodYear, tx) {
+  const row = await MonthlyBudget.findOne({
+    where: { userId, categoryId, periodMonth, periodYear },
+    transaction: tx,
+  });
+  return row ? row.get({ plain: true }) : null;
 }
 
-function updateById(id, data, tx = prisma) {
-  return tx.monthlyBudget.update({ where: { id }, data, include: includeCategory });
+async function create(data, tx) {
+  const created = await MonthlyBudget.create(data, { transaction: tx });
+  return findById(created.id, tx);
 }
 
-function deleteById(id, tx = prisma) {
-  return tx.monthlyBudget.delete({ where: { id } });
+async function updateById(id, data, tx) {
+  await MonthlyBudget.update(data, { where: { id }, transaction: tx });
+  return findById(id, tx);
+}
+
+async function deleteById(id, tx) {
+  await MonthlyBudget.destroy({ where: { id }, transaction: tx });
 }
 
 module.exports = {

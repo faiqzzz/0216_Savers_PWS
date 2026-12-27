@@ -1,99 +1,116 @@
-const { prisma } = require("../config/prisma");
+const { Op, fn, col } = require("sequelize");
+const { Transaction, Category, SavingTarget } = require("../models");
 
-const includeRelations = {
-  category: { select: { id: true, name: true, type: true, icon: true, colorHex: true } },
-  target: { select: { id: true, title: true, status: true } },
-};
+const includeRelations = [
+  {
+    model: Category,
+    as: "category",
+    attributes: ["id", "name", "type", "icon", "colorHex"],
+  },
+  {
+    model: SavingTarget,
+    as: "target",
+    attributes: ["id", "title", "status"],
+  },
+];
 
-function findAllByUser(userId, { q, type, categoryId, targetId, from, to } = {}, tx = prisma) {
+async function findAllByUser(userId, { q, type, categoryId, targetId, from, to } = {}, tx) {
   const where = { userId };
   if (type) where.type = type;
   if (categoryId) where.categoryId = categoryId;
   if (targetId) where.targetId = targetId;
-  if (q) where.note = { contains: q, mode: "insensitive" };
+  if (q) where.note = { [Op.iLike]: `%${q}%` };
 
   if (from || to) {
     where.transactionDate = {};
-    if (from) where.transactionDate.gte = from;
-    if (to) where.transactionDate.lte = to;
+    if (from) where.transactionDate[Op.gte] = from;
+    if (to) where.transactionDate[Op.lte] = to;
   }
 
-  return tx.transaction.findMany({
+  const rows = await Transaction.findAll({
     where,
     include: includeRelations,
-    orderBy: { transactionDate: "desc" },
+    order: [["transactionDate", "DESC"]],
+    transaction: tx,
   });
+  return rows.map((r) => r.get({ plain: true }));
 }
 
-function findById(id, tx = prisma) {
-  return tx.transaction.findUnique({
-    where: { id },
+async function findById(id, tx) {
+  const row = await Transaction.findByPk(id, {
     include: includeRelations,
+    transaction: tx,
   });
+  return row ? row.get({ plain: true }) : null;
 }
 
-function create(data, tx = prisma) {
-  return tx.transaction.create({ data, include: includeRelations });
+async function create(data, tx) {
+  const created = await Transaction.create(data, { transaction: tx });
+  return findById(created.id, tx);
 }
 
-function updateById(id, data, tx = prisma) {
-  return tx.transaction.update({ where: { id }, data, include: includeRelations });
+async function updateById(id, data, tx) {
+  await Transaction.update(data, { where: { id }, transaction: tx });
+  return findById(id, tx);
 }
 
-function deleteById(id, tx = prisma) {
-  return tx.transaction.delete({ where: { id } });
+async function deleteById(id, tx) {
+  await Transaction.destroy({ where: { id }, transaction: tx });
 }
 
-async function sumExpenseByCategoryAndDateRange(userId, categoryId, startDate, endDate, tx = prisma) {
-  const agg = await tx.transaction.aggregate({
+async function sumExpenseByCategoryAndDateRange(userId, categoryId, startDate, endDate, tx) {
+  const total = await Transaction.sum("amount", {
     where: {
       userId,
       type: "EXPENSE",
       categoryId,
-      transactionDate: { gte: startDate, lte: endDate },
+      transactionDate: { [Op.gte]: startDate, [Op.lte]: endDate },
     },
-    _sum: { amount: true },
+    transaction: tx,
   });
-  return Number(agg._sum.amount || 0);
+  return Number(total || 0);
 }
 
-async function sumByTypeAndDateRange(userId, type, startDate, endDate, tx = prisma) {
-  const agg = await tx.transaction.aggregate({
+async function sumByTypeAndDateRange(userId, type, startDate, endDate, tx) {
+  const total = await Transaction.sum("amount", {
     where: {
       userId,
       type,
-      transactionDate: { gte: startDate, lte: endDate },
+      transactionDate: { [Op.gte]: startDate, [Op.lte]: endDate },
     },
-    _sum: { amount: true },
+    transaction: tx,
   });
-  return Number(agg._sum.amount || 0);
+  return Number(total || 0);
 }
 
-async function sumDepositsUpToDateByTarget(userId, endDate, tx = prisma) {
-  const grouped = await tx.transaction.groupBy({
-    by: ["targetId"],
+async function sumDepositsUpToDateByTarget(userId, endDate, tx) {
+  const rows = await Transaction.findAll({
+    attributes: ["targetId", [fn("SUM", col("amount")), "total"]],
     where: {
       userId,
       type: "DEPOSIT",
-      targetId: { not: null },
-      transactionDate: { lte: endDate },
+      targetId: { [Op.not]: null },
+      transactionDate: { [Op.lte]: endDate },
     },
-    _sum: { amount: true },
+    group: ["targetId"],
+    raw: true,
+    transaction: tx,
   });
 
   const map = new Map();
-  for (const row of grouped) {
-    map.set(row.targetId, Number(row._sum.amount || 0));
+  for (const row of rows) {
+    map.set(row.targetId, Number(row.total || 0));
   }
   return map;
 }
 
-function countByDateRange(userId, startDate, endDate, tx = prisma) {
-  return tx.transaction.count({
+function countByDateRange(userId, startDate, endDate, tx) {
+  return Transaction.count({
     where: {
       userId,
-      transactionDate: { gte: startDate, lte: endDate },
+      transactionDate: { [Op.gte]: startDate, [Op.lte]: endDate },
     },
+    transaction: tx,
   });
 }
 

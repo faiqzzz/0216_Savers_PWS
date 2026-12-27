@@ -1,4 +1,4 @@
-const { prisma } = require("../config/prisma");
+const { sequelize } = require("../config/db");
 const AppError = require("../utils/AppError");
 const { getJakartaDayBounds } = require("../utils/date");
 const { evaluateTargetStatus } = require("./targetService");
@@ -131,7 +131,7 @@ async function create(userId, payload) {
     );
   }
 
-  const created = await prisma.$transaction(async (tx) => {
+  const created = await sequelize.transaction(async (tx) => {
     await validateCategoryAlignment(userId, payload.category_id, payload.type, tx);
 
     if (payload.type === "DEPOSIT") {
@@ -180,7 +180,7 @@ async function create(userId, payload) {
 }
 
 async function update(userId, transactionId, payload) {
-  const updated = await prisma.$transaction(async (tx) => {
+  const updated = await sequelize.transaction(async (tx) => {
     const existing = await transactionRepository.findById(transactionId, tx);
     if (!existing) {
       throw new AppError("Transaksi tidak ditemukan.", 404, "TRANSACTION_NOT_FOUND");
@@ -297,7 +297,7 @@ async function update(userId, transactionId, payload) {
 }
 
 async function remove(userId, transactionId) {
-  await prisma.$transaction(async (tx) => {
+  await sequelize.transaction(async (tx) => {
     const existing = await transactionRepository.findById(transactionId, tx);
     if (!existing) {
       throw new AppError("Transaksi tidak ditemukan.", 404, "TRANSACTION_NOT_FOUND");

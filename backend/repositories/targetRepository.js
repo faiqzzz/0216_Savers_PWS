@@ -1,44 +1,47 @@
-const { prisma } = require("../config/prisma");
+const { Op, QueryTypes } = require("sequelize");
+const { sequelize, SavingTarget, Category, Transaction } = require("../models");
 
-const categorySelect = {
-  id: true,
-  name: true,
-  type: true,
-  icon: true,
-  colorHex: true,
+const categoryInclude = {
+  model: Category,
+  as: "category",
+  attributes: ["id", "name", "type", "icon", "colorHex"],
 };
 
-function findAllByUser(userId, { q, status, categoryId } = {}, tx = prisma) {
+async function findAllByUser(userId, { q, status, categoryId } = {}, tx) {
   const where = { userId };
   if (status) where.status = status;
   if (categoryId) where.categoryId = categoryId;
-  if (q) where.title = { contains: q, mode: "insensitive" };
+  if (q) where.title = { [Op.iLike]: `%${q}%` };
 
-  return tx.savingTarget.findMany({
+  const rows = await SavingTarget.findAll({
     where,
-    include: { category: { select: categorySelect } },
-    orderBy: { createdAt: "desc" },
+    include: [categoryInclude],
+    order: [["createdAt", "DESC"]],
+    transaction: tx,
   });
+  return rows.map((r) => r.get({ plain: true }));
 }
 
-function findById(id, tx = prisma) {
-  return tx.savingTarget.findUnique({
-    where: { id },
-    include: { category: { select: categorySelect } },
+async function findById(id, tx) {
+  const row = await SavingTarget.findByPk(id, {
+    include: [categoryInclude],
+    transaction: tx,
   });
+  return row ? row.get({ plain: true }) : null;
 }
 
-function countActiveByUser(userId, tx = prisma) {
-  return tx.savingTarget.count({
+function countActiveByUser(userId, tx) {
+  return SavingTarget.count({
     where: { userId, status: "ACTIVE" },
+    transaction: tx,
   });
 }
 
-async function lockTargetRowsForUpdate(targetIds, tx = prisma) {
+async function lockTargetRowsForUpdate(targetIds, tx) {
   if (!targetIds.length) return [];
   const sortedUnique = [...new Set(targetIds)].sort();
-  return tx.$queryRaw`
-    SELECT
+  return sequelize.query(
+    `SELECT
       id,
       user_id AS "userId",
       category_id AS "categoryId",
@@ -50,34 +53,35 @@ async function lockTargetRowsForUpdate(targetIds, tx = prisma) {
       custom_fields AS "customFields",
       created_at AS "createdAt"
     FROM saving_targets
-    WHERE id = ANY(${sortedUnique}::uuid[])
+    WHERE id IN (:ids)
     ORDER BY id ASC
-    FOR UPDATE
-  `;
+    FOR UPDATE`,
+    {
+      replacements: { ids: sortedUnique },
+      type: QueryTypes.SELECT,
+      transaction: tx,
+    }
+  );
 }
 
-function create(data, tx = prisma) {
-  return tx.savingTarget.create({
-    data,
-    include: { category: { select: categorySelect } },
-  });
+async function create(data, tx) {
+  const created = await SavingTarget.create(data, { transaction: tx });
+  return findById(created.id, tx);
 }
 
-function updateById(id, data, tx = prisma) {
-  return tx.savingTarget.update({
-    where: { id },
-    data,
-    include: { category: { select: categorySelect } },
-  });
+async function updateById(id, data, tx) {
+  await SavingTarget.update(data, { where: { id }, transaction: tx });
+  return findById(id, tx);
 }
 
-function deleteById(id, tx = prisma) {
-  return tx.savingTarget.delete({ where: { id } });
+async function deleteById(id, tx) {
+  await SavingTarget.destroy({ where: { id }, transaction: tx });
 }
 
-function countDepositTransactions(targetId, tx = prisma) {
-  return tx.transaction.count({
+function countDepositTransactions(targetId, tx) {
+  return Transaction.count({
     where: { targetId, type: "DEPOSIT" },
+    transaction: tx,
   });
 }
 

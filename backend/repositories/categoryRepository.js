@@ -1,40 +1,49 @@
-const { prisma } = require("../config/prisma");
+const { Op } = require("sequelize");
+const { Category, SavingTarget, Transaction, MonthlyBudget } = require("../models");
 
-function findAllForUser(userId, { q, type } = {}, tx = prisma) {
+async function findAllForUser(userId, { q, type } = {}, tx) {
   const where = {
-    OR: [{ userId: null }, { userId }],
+    [Op.or]: [{ userId: { [Op.is]: null } }, { userId }],
   };
 
   if (type) where.type = type;
-  if (q) where.name = { contains: q, mode: "insensitive" };
+  if (q) where.name = { [Op.iLike]: `%${q}%` };
 
-  return tx.category.findMany({
+  const rows = await Category.findAll({
     where,
-    orderBy: [{ userId: "asc" }, { name: "asc" }],
+    order: [
+      ["userId", "ASC NULLS FIRST"],
+      ["name", "ASC"],
+    ],
+    transaction: tx,
   });
+  return rows.map((r) => r.get({ plain: true }));
 }
 
-function findById(id, tx = prisma) {
-  return tx.category.findUnique({ where: { id } });
+async function findById(id, tx) {
+  const row = await Category.findByPk(id, { transaction: tx });
+  return row ? row.get({ plain: true }) : null;
 }
 
-function create(data, tx = prisma) {
-  return tx.category.create({ data });
+async function create(data, tx) {
+  const row = await Category.create(data, { transaction: tx });
+  return row.get({ plain: true });
 }
 
-function updateById(id, data, tx = prisma) {
-  return tx.category.update({ where: { id }, data });
+async function updateById(id, data, tx) {
+  await Category.update(data, { where: { id }, transaction: tx });
+  return findById(id, tx);
 }
 
-function deleteById(id, tx = prisma) {
-  return tx.category.delete({ where: { id } });
+async function deleteById(id, tx) {
+  await Category.destroy({ where: { id }, transaction: tx });
 }
 
-async function countReferences(categoryId, tx = prisma) {
+async function countReferences(categoryId, tx) {
   const [targets, transactions, budgets] = await Promise.all([
-    tx.savingTarget.count({ where: { categoryId } }),
-    tx.transaction.count({ where: { categoryId } }),
-    tx.monthlyBudget.count({ where: { categoryId } }),
+    SavingTarget.count({ where: { categoryId }, transaction: tx }),
+    Transaction.count({ where: { categoryId }, transaction: tx }),
+    MonthlyBudget.count({ where: { categoryId }, transaction: tx }),
   ]);
   return { targets, transactions, budgets, total: targets + transactions + budgets };
 }

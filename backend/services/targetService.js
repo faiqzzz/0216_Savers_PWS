@@ -1,4 +1,4 @@
-const { prisma } = require("../config/prisma");
+const { sequelize } = require("../config/db");
 const AppError = require("../utils/AppError");
 const { getJakartaTodayString } = require("../utils/date");
 const userRepository = require("../repositories/userRepository");
@@ -87,7 +87,7 @@ async function create(userId, payload) {
     );
   }
 
-  const created = await prisma.$transaction(async (tx) => {
+  const created = await sequelize.transaction(async (tx) => {
     const lockedUser = await userRepository.lockUserRowForUpdate(userId, tx);
     if (!lockedUser || !lockedUser.isActive) {
       throw new AppError("Akun pengguna tidak valid atau nonaktif.", 401, "ACCOUNT_INACTIVE");
@@ -140,7 +140,7 @@ async function create(userId, payload) {
 async function update(userId, targetId, payload) {
   const todayJakarta = getJakartaTodayString();
 
-  const updated = await prisma.$transaction(async (tx) => {
+  const updated = await sequelize.transaction(async (tx) => {
     const lockedUser = await userRepository.lockUserRowForUpdate(userId, tx);
     if (!lockedUser || !lockedUser.isActive) {
       throw new AppError("Akun pengguna tidak valid atau nonaktif.", 401, "ACCOUNT_INACTIVE");

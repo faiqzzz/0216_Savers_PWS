@@ -1,38 +1,50 @@
-const { prisma } = require("../config/prisma");
+const { Op } = require("sequelize");
+const { RecurringPlan, SavingTarget } = require("../models");
 
 const includeTarget = {
-  target: {
-    select: { id: true, title: true, status: true, targetAmount: true, currentAmount: true },
-  },
+  model: SavingTarget,
+  as: "target",
+  attributes: ["id", "title", "status", "targetAmount", "currentAmount"],
 };
 
-function findAllByUser(userId, { q, frequency, isActive } = {}, tx = prisma) {
+async function findAllByUser(userId, { q, frequency, isActive } = {}, tx) {
   const where = { userId };
   if (frequency) where.frequency = frequency;
   if (typeof isActive === "boolean") where.isActive = isActive;
-  if (q) where.title = { contains: q, mode: "insensitive" };
+  if (q) where.title = { [Op.iLike]: `%${q}%` };
 
-  return tx.recurringPlan.findMany({
+  const rows = await RecurringPlan.findAll({
     where,
-    include: includeTarget,
-    orderBy: [{ nextRunDate: "asc" }, { createdAt: "desc" }],
+    include: [includeTarget],
+    order: [
+      ["nextRunDate", "ASC"],
+      ["createdAt", "DESC"],
+    ],
+    transaction: tx,
   });
+  return rows.map((r) => r.get({ plain: true }));
 }
 
-function findById(id, tx = prisma) {
-  return tx.recurringPlan.findUnique({ where: { id }, include: includeTarget });
+async function findById(id, tx) {
+  const row = await RecurringPlan.findByPk(id, {
+    include: [includeTarget],
+    transaction: tx,
+  });
+  return row ? row.get({ plain: true }) : null;
 }
 
-function create(data, tx = prisma) {
-  return tx.recurringPlan.create({ data, include: includeTarget });
+async function create(data, tx) {
+  const created = await RecurringPlan.create(data, { transaction: tx });
+  return findById(created.id, tx);
 }
 
-function updateById(id, data, tx = prisma) {
-  return tx.recurringPlan.update({ where: { id }, data, include: includeTarget });
+async function updateById(id, data, tx) {
+  await RecurringPlan.update(data, { where: { id }, transaction: tx });
+  return findById(id, tx);
 }
 
-function deleteById(id, tx = prisma) {
-  return tx.recurringPlan.delete({ where: { id } });
+async function deleteById(id, tx) {
+  await RecurringPlan.destroy({ where: { id }, transaction: tx });
 }
 
 module.exports = {

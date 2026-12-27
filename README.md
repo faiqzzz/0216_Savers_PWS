@@ -23,7 +23,7 @@
 | **21 Nov – 05 Des 2026** | Perancangan SRS Savers (v0.1–v0.4), desain ERD 7 tabel (60 kolom), Use Case Diagram (UC-01–UC-13), dan aturan bisnis RBAC `STANDARD`/`PRO`. | Selesai | Dokumen SRS Savers v0.4 (ERD & Use Case) |
 | **27 Des 2026 (Tahap 1)** | Inisialisasi proyek backend, skema 7 tabel PostgreSQL (Prisma), migrasi SQL `0001_init_savers`, dan seed akun demo ke Supabase. | Selesai | `backend/prisma/schema.prisma`, `migration.sql`, `seed.js` |
 | **27 Des 2026 (Tahap 2)** | Implementasi Layered Architecture, Auth `bcrypt` + JWT + Refresh Rotation, RBAC DB check, 5 fitur CRUDS lengkap, rekonsiliasi saldo atomik, upload Multer, dan Chatbot OpenRouter.ai. | Selesai | `backend/middlewares/`, `backend/services/`, `backend/routes/api.js` |
-| **27–28 Des 2026 (Tahap 3)** | Pengujian Jest + Supertest (33 test case), audit keamanan, antarmuka Web formal + Vercel Middleware Gateway, Swagger UI (`/api-docs` & `/openapi.json`), serta deployment online ke Vercel & Supabase. | Selesai | `backend/docs/openapi.json`, `backend/tests/`, `frontend/`, Vercel Live |
+| **27–28 Des 2026 (Tahap 4)** | Migrasi lapisan ORM ke **Sequelize ORM + `pg`** (`models/index.js` dengan 7 model & 11 relasi FK) agar 100% sesuai Pedoman Slide 15, verifikasi ulang 33/33 test & deployment live. | Selesai | `backend/models/index.js`, `backend/config/db.js`, `backend/repositories/` |
 
 ---
 
@@ -49,7 +49,7 @@ Client (Browser / Postman / Swagger UI / Android Savers)
   - Integrasi OpenRouter.ai (/api/chat)
         │
         ▼
-[Supabase PostgreSQL 16 + Prisma ORM] (7 Tabel, 60 Kolom sesuai SRS Savers v0.4)
+[Supabase PostgreSQL 16 + Sequelize ORM] (7 Tabel, 60 Kolom sesuai SRS Savers v0.4)
 ```
 
 ---
@@ -67,12 +67,11 @@ Client (Browser / Postman / Swagger UI / Android Savers)
 
 ### Menjalankan Secara Lokal
 ```bash
-# 1. Backend
+# 1. Backend (Express + Sequelize + PostgreSQL)
 cd backend
 cp .env.example .env
 npm install
-npx prisma migrate deploy
-npm run prisma:seed
+npm run db:seed
 npm run dev
 
 # 2. Pengujian Otomatis (Jest + Supertest + Swagger Sync)

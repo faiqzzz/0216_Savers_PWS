@@ -139,7 +139,10 @@ async function advanceSchedule(userId, planId) {
     throw new AppError("Anda tidak memiliki izin mengubah rencana ini.", 403, "FORBIDDEN");
   }
 
-  const currentStr = existing.nextRunDate.toISOString().slice(0, 10);
+  const currentStr =
+    existing.nextRunDate instanceof Date
+      ? existing.nextRunDate.toISOString().slice(0, 10)
+      : String(existing.nextRunDate).slice(0, 10);
   const anchorDay =
     existing.scheduleConfig && typeof existing.scheduleConfig.tgl === "number"
       ? existing.scheduleConfig.tgl

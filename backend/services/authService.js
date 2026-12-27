@@ -1,6 +1,6 @@
 const bcrypt = require("bcrypt");
 const env = require("../config/env");
-const { prisma } = require("../config/prisma");
+const { sequelize } = require("../config/db");
 const AppError = require("../utils/AppError");
 const {
   signAccessToken,
@@ -39,7 +39,7 @@ async function register({ name, email, password }) {
   const tokenHash = hashToken(rawRefreshToken);
   const expiresAt = getRefreshTokenExpiryDate();
 
-  const user = await prisma.$transaction(async (tx) => {
+  const user = await sequelize.transaction(async (tx) => {
     const createdUser = await userRepository.create(
       {
         name: name.trim(),
@@ -151,7 +151,7 @@ async function refresh({ refresh_token: rawRefreshToken }) {
   const nextTokenHash = hashToken(nextRawRefreshToken);
   const nextExpiresAt = getRefreshTokenExpiryDate();
 
-  await prisma.$transaction(async (tx) => {
+  await sequelize.transaction(async (tx) => {
     await refreshTokenRepository.revokeById(storedToken.id, tx);
     await refreshTokenRepository.create(
       {
@@ -207,7 +207,7 @@ async function switchPlan(userId, targetRole) {
   const tokenHash = hashToken(rawRefreshToken);
   const expiresAt = getRefreshTokenExpiryDate();
 
-  const updatedUser = await prisma.$transaction(async (tx) => {
+  const updatedUser = await sequelize.transaction(async (tx) => {
     const existing = await userRepository.findRoleStatusById(userId, tx);
     if (!existing || !existing.isActive) {
       throw new AppError("Akun pengguna tidak ditemukan atau nonaktif.", 401, "ACCOUNT_INACTIVE");

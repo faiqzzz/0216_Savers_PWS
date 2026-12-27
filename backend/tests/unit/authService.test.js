@@ -1,6 +1,6 @@
 const bcrypt = require("bcrypt");
 const env = require("../../config/env");
-const { prisma } = require("../../config/prisma");
+const { sequelize } = require("../../config/db");
 const authService = require("../../services/authService");
 const userRepository = require("../../repositories/userRepository");
 const refreshTokenRepository = require("../../repositories/refreshTokenRepository");
@@ -13,7 +13,7 @@ describe("Unit Test: AuthService (bcrypt, JWT, Refresh Rotation, Replay Detectio
   });
 
   test("register: hashes password with bcrypt, sets STANDARD role, and returns token pair", async () => {
-    jest.spyOn(prisma, "$transaction").mockImplementation(async (cb) => cb({}));
+    jest.spyOn(sequelize, "transaction").mockImplementation(async (cb) => cb({}));
     jest.spyOn(userRepository, "findByEmail").mockResolvedValue(null);
     const createUserSpy = jest.spyOn(userRepository, "create").mockImplementation(async (data) => ({
       id: "11111111-1111-4111-8111-111111110001",
@@ -70,7 +70,7 @@ describe("Unit Test: AuthService (bcrypt, JWT, Refresh Rotation, Replay Detectio
 
   test("refresh: rotates valid token (revokes old & creates new)", async () => {
     const rawToken = "a".repeat(64);
-    jest.spyOn(prisma, "$transaction").mockImplementation(async (cb) => cb({}));
+    jest.spyOn(sequelize, "transaction").mockImplementation(async (cb) => cb({}));
     jest.spyOn(refreshTokenRepository, "findByTokenHash").mockResolvedValue({
       id: "rt-old",
       userId: "u1",

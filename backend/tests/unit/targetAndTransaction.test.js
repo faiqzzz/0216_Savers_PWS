@@ -1,4 +1,4 @@
-const { prisma } = require("../../config/prisma");
+const { sequelize } = require("../../config/db");
 const targetService = require("../../services/targetService");
 const transactionService = require("../../services/transactionService");
 const { computeBudgetMetrics } = require("../../services/budgetService");
@@ -22,7 +22,7 @@ describe("Unit Test: TargetService, TransactionService (5-Case Reconciliation), 
   });
 
   test("targetService.create: blocks 4th ACTIVE target for STANDARD role (403)", async () => {
-    jest.spyOn(prisma, "$transaction").mockImplementation(async (cb) => cb({}));
+    jest.spyOn(sequelize, "transaction").mockImplementation(async (cb) => cb({}));
     jest
       .spyOn(userRepository, "lockUserRowForUpdate")
       .mockResolvedValue({ id: "u1", role: "STANDARD", isActive: true });
@@ -55,7 +55,7 @@ describe("Unit Test: TargetService, TransactionService (5-Case Reconciliation), 
   });
 
   test("transactionService.update (Case 2): moves DEPOSIT from Target A to Target B atomically", async () => {
-    jest.spyOn(prisma, "$transaction").mockImplementation(async (cb) => cb({}));
+    jest.spyOn(sequelize, "transaction").mockImplementation(async (cb) => cb({}));
     jest
       .spyOn(categoryRepository, "findById")
       .mockResolvedValue({ id: "cat-sav", userId: null, type: "SAVING" });
