@@ -66,18 +66,22 @@ async function uploadReceiptFile(userId, file) {
     };
   }
 
-  // Fallback disk lokal untuk development offline & Jest test
-  const localDir = getLocalUploadDir();
-  const fullPath = path.join(localDir, filename);
+  // Fallback disk lokal untuk development offline & Jest test (tetap isolasi per userId)
+  const objectPath = `${userId}/${filename}`;
+  const userDir = path.join(getLocalUploadDir(), String(userId));
+  if (!fs.existsSync(userDir)) {
+    fs.mkdirSync(userDir, { recursive: true });
+  }
+  const fullPath = path.join(userDir, filename);
   await fs.promises.writeFile(fullPath, file.buffer);
 
   return {
     storage: "local",
-    path: filename,
+    path: objectPath,
     filename,
     mimetype: file.mimetype,
     size: file.size,
-    url: `/api/transactions/receipt?path=${encodeURIComponent(filename)}`,
+    url: `/api/transactions/receipt?path=${encodeURIComponent(objectPath)}`,
   };
 }
 
@@ -87,12 +91,12 @@ async function getReceiptFile(userId, objectPath) {
     throw new AppError("Parameter path bukti transaksi tidak valid.", 400, "INVALID_RECEIPT_PATH");
   }
 
-  if (isSupabaseConfigured()) {
-    // Cegah IDOR: pengguna hanya boleh mengunduh file di dalam folder user_id miliknya sendiri
-    if (!cleanPath.startsWith(`${userId}/`)) {
-      throw new AppError("Anda tidak memiliki izin mengakses bukti transaksi ini.", 403, "FORBIDDEN");
-    }
+  // Cegah IDOR di semua mode (Supabase maupun lokal): pengguna hanya boleh mengunduh file miliknya sendiri
+  if (!cleanPath.startsWith(`${userId}/`)) {
+    throw new AppError("Anda tidak memiliki izin mengakses bukti transaksi ini.", 403, "FORBIDDEN");
+  }
 
+  if (isSupabaseConfigured()) {
     const downloadUrl = `${env.supabaseUrl}/storage/v1/object/${encodeURIComponent(
       env.supabaseStorageBucket
     )}/${cleanPath}`;
@@ -119,9 +123,8 @@ async function getReceiptFile(userId, objectPath) {
     };
   }
 
-  const localDir = getLocalUploadDir();
   const safeBasename = path.basename(cleanPath);
-  const fullPath = path.join(localDir, safeBasename);
+  const fullPath = path.join(getLocalUploadDir(), String(userId), safeBasename);
 
   if (!fs.existsSync(fullPath)) {
     throw new AppError("File bukti transaksi tidak ditemukan.", 404, "RECEIPT_NOT_FOUND");
