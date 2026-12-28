@@ -1,4 +1,5 @@
 const transactionService = require("../services/transactionService");
+const storageService = require("../services/storageService");
 const AppError = require("../utils/AppError");
 const { sendSuccess, sendCreated } = require("../utils/response");
 
@@ -52,12 +53,19 @@ async function uploadReceipt(req, res, next) {
     if (!req.file) {
       return next(new AppError("File gambar bukti transaksi wajib diunggah.", 400, "FILE_REQUIRED"));
     }
-    return sendCreated(res, "Bukti transaksi berhasil diunggah.", {
-      filename: req.file.filename,
-      mimetype: req.file.mimetype,
-      size: req.file.size,
-      url: `/uploads/${req.file.filename}`,
-    });
+    const uploaded = await storageService.uploadReceiptFile(req.user.id, req.file);
+    return sendCreated(res, "Bukti transaksi berhasil diunggah.", uploaded);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function getReceipt(req, res, next) {
+  try {
+    const { buffer, contentType } = await storageService.getReceiptFile(req.user.id, req.query.path);
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Cache-Control", "private, max-age=300");
+    return res.status(200).send(buffer);
   } catch (error) {
     return next(error);
   }
@@ -70,4 +78,5 @@ module.exports = {
   updateTransaction,
   deleteTransaction,
   uploadReceipt,
+  getReceipt,
 };

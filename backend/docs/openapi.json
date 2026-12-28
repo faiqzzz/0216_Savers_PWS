@@ -353,9 +353,22 @@
       }
     },
     "/transactions/receipt": {
+      "get": {
+        "tags": ["Transactions (CRUDS)"],
+        "summary": "Unduh bukti transaksi terproteksi JWT & anti-IDOR (Supabase Storage / lokal)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "path", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "File gambar bukti transaksi" },
+          "403": { "description": "Akses ditolak (bukan pemilik file)" },
+          "404": { "description": "File tidak ditemukan" }
+        }
+      },
       "post": {
         "tags": ["Transactions (CRUDS)"],
-        "summary": "Unggah gambar bukti transaksi (JPG/PNG, maks. 2 MB via Multer)",
+        "summary": "Unggah gambar bukti transaksi ke Supabase Storage (JPG/PNG, maks. 2 MB via Multer)",
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,

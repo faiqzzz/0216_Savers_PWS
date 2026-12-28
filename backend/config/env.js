@@ -27,6 +27,9 @@ const env = {
   openRouterModel: process.env.OPENROUTER_MODEL || "openrouter/free",
   openRouterSiteUrl: process.env.OPENROUTER_SITE_URL || "http://localhost:3000",
   openRouterAppName: process.env.OPENROUTER_APP_NAME || "Savers Financial Assistant",
+  supabaseUrl: (process.env.SUPABASE_URL || "").replace(/\/+$/, ""),
+  supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || "",
+  supabaseStorageBucket: process.env.SUPABASE_STORAGE_BUCKET || "receipts",
 };
 
 if (env.nodeEnv === "production" && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)) {

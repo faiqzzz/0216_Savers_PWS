@@ -124,6 +124,7 @@ router.delete(
 
 // ================= TRANSACTIONS & RECEIPT UPLOAD (CRUDS) =================
 router.get("/transactions", authMiddleware, transactionController.listTransactions);
+router.get("/transactions/receipt", authMiddleware, transactionController.getReceipt);
 router.post(
   "/transactions/receipt",
   authMiddleware,

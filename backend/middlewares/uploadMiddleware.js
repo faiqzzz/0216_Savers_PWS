@@ -1,24 +1,10 @@
-const fs = require("fs");
 const path = require("path");
 const multer = require("multer");
 const AppError = require("../utils/AppError");
 
-const uploadDir = process.env.VERCEL
-  ? path.join("/tmp", "uploads")
-  : path.join(__dirname, "..", "uploads");
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_");
-    cb(null, `${Date.now()}-${safeName}`);
-  },
-});
+// Gunakan memoryStorage agar file dapat diteruskan langsung ke Supabase Storage
+// (permanen di serverless) atau fallback ke disk lokal saat development/testing.
+const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
   const allowedExt = /\.(jpeg|jpg|png)$/i;
